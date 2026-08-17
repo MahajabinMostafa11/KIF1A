@@ -50,6 +50,9 @@
 #                           not exist in the wiki yet, then exit — no create,
 #                           no update pass. Used by adopt.sh when the wiki
 #                           sub-repo already exists (#75).
+#   --mondo "MONDO:ID"      MONDO disease id for this project's gene/condition;
+#                           spliced into Home_<repo>.md's frontmatter (create
+#                           mode only)
 # ──────────────────────────────────────────────────────────────────────────────
 #
 
@@ -61,6 +64,7 @@ REPO_NAME_OVERRIDE=""
 USE_GITHUB=false
 WIKI_AGENT=""
 STAMP_MISSING_ONLY=false
+MONDO_ID=""
 
 while [[ $# -gt 0 ]]; do
     case $1 in
@@ -69,6 +73,7 @@ while [[ $# -gt 0 ]]; do
         --github) USE_GITHUB=true; shift ;;
         --agent) WIKI_AGENT="$2"; shift 2 ;;
         --stamp-missing-templates) STAMP_MISSING_ONLY=true; shift ;;
+        --mondo) MONDO_ID="$2"; shift 2 ;;
         -h|--help)
             sed -n '2,/^$/p' "$0" | sed 's/^# \?//'
             exit 0
@@ -225,10 +230,17 @@ fi
 
 # --- Write Home_${REPO_NAME}.md (create only — never overwrite) ---
 if [[ ! -f "$WIKI_DIR/${HOME_NS}.md" ]]; then
+MONDO_FRONTMATTER=""
+if [[ -n "$MONDO_ID" ]]; then
+    MONDO_FRONTMATTER="mondo: \"${MONDO_ID}\"
+"
+fi
 cat > "$WIKI_DIR/${HOME_NS}.md" << HOMEEOF
 ---
 type: index
 up: "[[WIKI-INDEX]]"
+${MONDO_FRONTMATTER}created: "$(date +%Y-%m-%d)"
+timestamp: "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ---
 
 # ${PROJECT_NAME}
@@ -274,6 +286,8 @@ cat > "$WIKI_DIR/${INDEX_NS}.md" << INDEXEOF
 ---
 type: index
 up: "[[${HOME_NS}]]"
+created: "$(date +%Y-%m-%d)"
+timestamp: "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ---
 
 # Index — ${PROJECT_NAME}
@@ -293,6 +307,8 @@ cat > "$WIKI_DIR/${LOG_NS}.md" << LOGEOF
 ---
 type: index
 up: "[[${HOME_NS}]]"
+created: "$(date +%Y-%m-%d)"
+timestamp: "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ---
 
 # Log — ${PROJECT_NAME}
@@ -322,6 +338,8 @@ if [[ "$MODE" == "create" ]]; then
 ---
 type: reference
 up: "[[${HOME_NS}]]"
+created: "$(date +%Y-%m-%d)"
+timestamp: "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 ---
 
 # Wiki Schema — ${PROJECT_NAME}

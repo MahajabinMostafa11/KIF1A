@@ -28,6 +28,7 @@ in Python so the in-process API is available to downstream agent tools.
 """
 
 import argparse
+import json
 import os
 import subprocess
 import sys
@@ -208,6 +209,18 @@ def main():
     ontology_path = fetch_spec("ontology.ttl", refresh=args.refresh_spec)
     shapes_path = fetch_spec("shapes.ttl", refresh=args.refresh_spec)
     context_path = fetch_spec("context.jsonld", refresh=args.refresh_spec)
+
+    local_context_path = SCRIPT_DIR / "local-context.jsonld"
+    if local_context_path.exists():
+        print(f"  Merging {local_context_path.name} into fetched context ...", file=sys.stderr)
+        with open(context_path) as f:
+            merged_ctx = json.load(f)
+        with open(local_context_path) as f:
+            local_ctx = json.load(f)
+        merged_ctx["@context"].update(local_ctx["@context"])
+        context_path = BUILD_DIR / "context-merged.jsonld"
+        with open(context_path, "w") as f:
+            json.dump(merged_ctx, f, indent=2)
     print("", file=sys.stderr)
 
     # --- Step 2: extract JSON-LD ---
